@@ -1,9 +1,9 @@
 import { MapPin, Star } from "lucide-react";
-import { testimonials } from "@/data/testimonials";
 import { site } from "@/data/site";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/SocialIcons";
 import { Reveal } from "@/components/ui/Reveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
+import type { TestimonialRow } from "@/lib/supabase/types";
 
 const socialLinks: {
   label: string;
@@ -15,7 +15,16 @@ const socialLinks: {
   { label: "Google Business", href: site.socials.directions, Icon: MapPin },
 ];
 
-export function Testimonials() {
+export function Testimonials({
+  testimonials,
+}: {
+  testimonials: TestimonialRow[];
+}) {
+  if (!testimonials.length) return null;
+
+  /* The disclaimer disappears by itself once every quote is marked genuine. */
+  const hasSamples = testimonials.some((testimonial) => testimonial.is_sample);
+
   return (
     <section
       id="testimonials"
@@ -63,21 +72,25 @@ export function Testimonials() {
                   <p className="text-[0.9375rem] font-medium tracking-[-0.012em] text-ink">
                     {testimonial.name}
                   </p>
-                  <p className="mt-1 text-[0.8125rem] text-silver">
-                    {testimonial.context}
-                  </p>
+                  {testimonial.context ? (
+                    <p className="mt-1 text-[0.8125rem] text-silver">
+                      {testimonial.context}
+                    </p>
+                  ) : null}
                 </figcaption>
               </figure>
             </Reveal>
           ))}
         </ul>
 
-        <Reveal delay={120}>
-          <p className="mt-6 text-[0.75rem] leading-relaxed text-silver">
-            Sample testimonials shown for layout purposes. Real, verified
-            customer feedback will replace these entries.
-          </p>
-        </Reveal>
+        {hasSamples ? (
+          <Reveal delay={120}>
+            <p className="mt-6 text-[0.75rem] leading-relaxed text-silver">
+              Some entries above are samples shown for layout purposes. Real,
+              verified customer feedback will replace them.
+            </p>
+          </Reveal>
+        ) : null}
 
         {/* Social proof */}
         <Reveal delay={160}>

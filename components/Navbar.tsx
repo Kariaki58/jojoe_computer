@@ -1,19 +1,32 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { Menu, Phone, X } from "lucide-react";
 import { navItems, site, telHref } from "@/data/site";
+import { CartButton } from "@/components/shop/CartButton";
 import { LogoLockup, Wordmark } from "@/components/ui/Logo";
 import { cn, scrollToId } from "@/lib/utils";
 
-const SECTION_IDS = navItems.map((item) => item.href.replace("#", ""));
+/** Homepage anchors that the scrollspy tracks. */
+const HOME_SECTION_IDS = navItems
+  .filter((item) => item.href.startsWith("/#"))
+  .map((item) => item.href.slice(2));
+
+function isHashLink(href: string) {
+  return href.startsWith("/#");
+}
 
 export function Navbar() {
+  const pathname = usePathname();
+  const isHome = pathname === "/";
+
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
-  const [active, setActive] = useState("home");
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
-  /* Navbar surface changes once the hero starts scrolling away. */
+  /* Navbar surface changes once the page starts scrolling. */
   useEffect(() => {
     let frame = 0;
 
@@ -33,11 +46,11 @@ export function Navbar() {
     };
   }, []);
 
-  /* Scrollspy: highlights the section currently in the viewport. */
+  /* Scrollspy — homepage anchors only. */
   useEffect(() => {
-    if (typeof IntersectionObserver === "undefined") return;
+    if (!isHome || typeof IntersectionObserver === "undefined") return;
 
-    const sections = SECTION_IDS.map((id) =>
+    const sections = HOME_SECTION_IDS.map((id) =>
       document.getElementById(id),
     ).filter((el): el is HTMLElement => Boolean(el));
 
@@ -48,14 +61,14 @@ export function Navbar() {
         const visible = entries
           .filter((entry) => entry.isIntersecting)
           .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (visible) setActive(visible.target.id);
+        if (visible) setActiveSection(visible.target.id);
       },
       { rootMargin: "-45% 0px -45% 0px", threshold: [0, 0.25, 0.5] },
     );
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, []);
+  }, [isHome]);
 
   /* Mobile panel: lock the page, close on Escape or resize to desktop. */
   useEffect(() => {
@@ -81,19 +94,46 @@ export function Navbar() {
     };
   }, [open]);
 
-  const handleNavClick = useCallback(
+  /**
+   * Anchors scroll in place when we're already on the homepage; otherwise the
+   * Link navigates and the browser handles the hash.
+   */
+  const handleAnchorClick = useCallback(
     (event: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+      if (!isHome || !isHashLink(href)) {
+        setOpen(false);
+        return;
+      }
+
       event.preventDefault();
+      const wasOpen = open;
       setOpen(false);
-      const id = href.replace("#", "");
-      setActive(id);
-      // Allow the panel to close before scrolling on mobile.
-      window.setTimeout(() => scrollToId(id), open ? 180 : 0);
+      const id = href.slice(2);
+      setActiveSection(id);
+      window.setTimeout(() => scrollToId(id), wasOpen ? 180 : 0);
     },
-    [open],
+    [isHome, open],
   );
 
-  const onLight = scrolled || open;
+  // Away from the homepage the tracked section is meaningless, so it is
+  // ignored rather than reset — no extra render, no stale highlight.
+  const currentSection = isHome ? activeSection : null;
+
+  const isActive = useCallback(
+    (href: string) => {
+      if (isHashLink(href)) {
+        return currentSection === href.slice(2);
+      }
+      if (href === "/") {
+        return isHome && !currentSection;
+      }
+      return pathname === href || pathname.startsWith(`${href}/`);
+    },
+    [currentSection, isHome, pathname],
+  );
+
+  /* The transparent treatment only works over the dark homepage hero. */
+  const onLight = scrolled || open || !isHome;
 
   return (
     <>
@@ -103,7 +143,7 @@ export function Navbar() {
           open
             ? // Solid while the panel is open, so the bar matches it exactly.
               "border-b border-ink/[0.07] bg-paper"
-            : scrolled
+            : onLight
               ? "border-b border-ink/[0.07] bg-paper/92 backdrop-blur-xl backdrop-saturate-150"
               : "border-b border-transparent bg-transparent",
         )}
@@ -123,14 +163,13 @@ export function Navbar() {
             )}
           >
             {/* Wordmark */}
-            <a
-              href="#home"
-              onClick={(event) => handleNavClick(event, "#home")}
+            <Link
+              href="/"
               className="group -my-2 py-2"
               aria-label={`${site.name} — home`}
             >
               <Wordmark tone={onLight ? "light" : "dark"} priority />
-            </a>
+            </Link>
 
             {/* Desktop navigation */}
             <nav
@@ -139,21 +178,20 @@ export function Navbar() {
             >
               <ul className="flex items-center gap-1">
                 {navItems.map((item) => {
-                  const id = item.href.replace("#", "");
-                  const isActive = active === id;
+                  const active = isActive(item.href);
                   return (
                     <li key={item.href}>
-                      <a
+                      <Link
                         href={item.href}
-                        onClick={(event) => handleNavClick(event, item.href)}
-                        aria-current={isActive ? "true" : undefined}
+                        onClick={(event) => handleAnchorClick(event, item.href)}
+                        aria-current={active ? "page" : undefined}
                         className={cn(
                           "relative rounded-full px-3.5 py-2 text-[0.875rem] tracking-[-0.01em] transition-colors duration-300",
                           onLight
-                            ? isActive
+                            ? active
                               ? "text-ink"
                               : "text-graphite hover:text-ink"
-                            : isActive
+                            : active
                               ? "text-white"
                               : "text-white/60 hover:text-white",
                         )}
@@ -163,10 +201,10 @@ export function Navbar() {
                           aria-hidden="true"
                           className={cn(
                             "absolute inset-x-3.5 -bottom-px h-px origin-center bg-accent transition-transform duration-500 ease-out",
-                            isActive ? "scale-x-100" : "scale-x-0",
+                            active ? "scale-x-100" : "scale-x-0",
                           )}
                         />
-                      </a>
+                      </Link>
                     </li>
                   );
                 })}
@@ -174,11 +212,11 @@ export function Navbar() {
             </nav>
 
             {/* Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 sm:gap-2">
               <a
                 href={telHref}
                 className={cn(
-                  "hidden items-center gap-2 rounded-full px-3.5 py-2 text-[0.875rem] transition-colors duration-300 md:inline-flex",
+                  "hidden items-center gap-2 rounded-full px-3.5 py-2 text-[0.875rem] transition-colors duration-300 xl:inline-flex",
                   onLight
                     ? "text-graphite hover:text-ink"
                     : "text-white/60 hover:text-white",
@@ -188,9 +226,11 @@ export function Navbar() {
                 <span className="tabular-nums">{site.phoneDisplay}</span>
               </a>
 
-              <a
-                href="#contact"
-                onClick={(event) => handleNavClick(event, "#contact")}
+              <CartButton tone={onLight ? "light" : "dark"} />
+
+              <Link
+                href="/#contact"
+                onClick={(event) => handleAnchorClick(event, "/#contact")}
                 className={cn(
                   "hidden h-10 items-center rounded-full px-5 text-[0.875rem] font-medium tracking-[-0.01em] transition-all duration-300 active:scale-[0.97] sm:inline-flex",
                   onLight
@@ -199,7 +239,7 @@ export function Navbar() {
                 )}
               >
                 Get a Service
-              </a>
+              </Link>
 
               {/* Mobile trigger */}
               <button
@@ -247,12 +287,12 @@ export function Navbar() {
             <ul>
               {navItems.map((item, index) => (
                 <li key={item.href} className="border-b border-ink/[0.07]">
-                  <a
+                  <Link
                     href={item.href}
-                    onClick={(event) => handleNavClick(event, item.href)}
-                    style={{ transitionDelay: `${90 + index * 45}ms` }}
+                    onClick={(event) => handleAnchorClick(event, item.href)}
+                    style={{ transitionDelay: `${90 + index * 40}ms` }}
                     className={cn(
-                      "flex items-center justify-between py-5 text-[1.75rem] font-medium tracking-[-0.03em] text-ink transition-all duration-500 ease-out",
+                      "flex items-center justify-between py-[1.1rem] text-[1.625rem] font-medium tracking-[-0.03em] text-ink transition-all duration-500 ease-out",
                       open
                         ? "translate-y-0 opacity-100"
                         : "translate-y-3 opacity-0",
@@ -265,7 +305,7 @@ export function Navbar() {
                     >
                       0{index + 1}
                     </span>
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -277,13 +317,13 @@ export function Navbar() {
                 open ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0",
               )}
             >
-              <a
-                href="#contact"
-                onClick={(event) => handleNavClick(event, "#contact")}
+              <Link
+                href="/#contact"
+                onClick={(event) => handleAnchorClick(event, "/#contact")}
                 className="flex h-[3.25rem] w-full items-center justify-center rounded-full bg-accent text-[0.9688rem] font-medium text-white transition-colors duration-300 hover:bg-accent-deep"
               >
                 Get a Service
-              </a>
+              </Link>
 
               <a
                 href={telHref}

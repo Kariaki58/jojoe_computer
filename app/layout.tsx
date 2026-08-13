@@ -19,7 +19,7 @@ const instrumentSerif = Instrument_Serif({
 const title = `${site.name} | Professional Computer Services in Port Harcourt`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL?.trim() || site.url),
   title: {
     default: title,
     template: `%s | ${site.name}`,

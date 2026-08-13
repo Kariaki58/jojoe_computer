@@ -43,10 +43,17 @@ export const mailtoHref = `mailto:${site.email}?subject=${encodeURIComponent(
 
 export const telHref = `tel:${site.phoneRaw}`;
 
+/**
+ * Two kinds of entry:
+ *   "/path"   — a real route
+ *   "/#anchor" — a section on the homepage. Scrolls smoothly when already
+ *                there, navigates home first when not.
+ */
 export const navItems: NavItem[] = [
-  { label: "Home", href: "#home" },
-  { label: "Services", href: "#services" },
-  { label: "About", href: "#about" },
-  { label: "Why JoJoe", href: "#why-jojoe" },
-  { label: "Contact", href: "#contact" },
+  { label: "Home", href: "/" },
+  { label: "Repairs", href: "/repairs" },
+  { label: "Shop", href: "/shop" },
+  { label: "Training", href: "/training" },
+  { label: "Work", href: "/projects" },
+  { label: "Contact", href: "/#contact" },
 ];

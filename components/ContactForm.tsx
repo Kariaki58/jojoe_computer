@@ -9,11 +9,16 @@ import {
   type FormEvent,
 } from "react";
 import { ChevronDown, Send } from "lucide-react";
-import { serviceOptions } from "@/data/services";
+import { submitEnquiry } from "@/app/actions/public";
 import { site, telHref } from "@/data/site";
 import { onServiceRequest } from "@/lib/serviceRequest";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+
+export interface ServiceOption {
+  value: string;
+  label: string;
+}
 
 interface FormValues {
   name: string;
@@ -67,7 +72,11 @@ function validate(values: FormValues): FormErrors {
   return errors;
 }
 
-export function ContactForm() {
+export function ContactForm({
+  serviceOptions,
+}: {
+  serviceOptions: ServiceOption[];
+}) {
   const uid = useId();
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -76,6 +85,7 @@ export function ContactForm() {
   const [status, setStatus] = useState<"idle" | "submitting" | "success">(
     "idle",
   );
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [highlightService, setHighlightService] = useState(false);
 
   /* A "Learn more" click in the services grid pre-selects the service here. */
@@ -98,8 +108,9 @@ export function ContactForm() {
     [],
   );
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSubmitError(null);
 
     const nextErrors = validate(values);
     setErrors(nextErrors);
@@ -115,10 +126,35 @@ export function ContactForm() {
 
     setStatus("submitting");
 
-    // FRONTEND ONLY — no data leaves the browser.
-    // TODO: replace this timeout with a real submission (API route, form
-    // service, or email provider) and surface network failures to the user.
-    window.setTimeout(() => setStatus("success"), 850);
+    try {
+      // Stored in Supabase and surfaced in /dashboard/enquiries. When Supabase
+      // isn't configured the action still succeeds, so the visitor is never
+      // shown a failure for a setup step that isn't theirs.
+      const selected = serviceOptions.find(
+        (option) => option.value === values.service,
+      );
+
+      const result = await submitEnquiry({
+        name: values.name,
+        email: values.email,
+        phone: values.phone,
+        service: selected?.label ?? values.service,
+        message: values.message,
+      });
+
+      if (!result.ok) {
+        setSubmitError(result.message ?? "Something went wrong.");
+        setStatus("idle");
+        return;
+      }
+
+      setStatus("success");
+    } catch {
+      setSubmitError(
+        "We couldn't send that just now. Please call us instead and we'll sort it out.",
+      );
+      setStatus("idle");
+    }
   };
 
   const firstName = values.name.trim().split(" ")[0] || "there";
@@ -302,6 +338,15 @@ export function ContactForm() {
           </p>
         ) : null}
       </div>
+
+      {submitError ? (
+        <p
+          role="alert"
+          className="mt-5 rounded-[10px] border border-danger/40 bg-danger/10 px-4 py-3 text-[0.8125rem] text-danger"
+        >
+          {submitError}
+        </p>
+      ) : null}
 
       <div className="mt-7 flex flex-col-reverse items-stretch gap-4 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-[0.75rem] leading-relaxed text-white/35">

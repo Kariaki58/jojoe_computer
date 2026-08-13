@@ -1,10 +1,14 @@
 import { ArrowUpRight, Mail, Phone } from "lucide-react";
 import { mailtoHref, site, telHref } from "@/data/site";
-import { ContactForm } from "@/components/ContactForm";
+import { ContactForm, type ServiceOption } from "@/components/ContactForm";
 import { InstagramIcon } from "@/components/ui/SocialIcons";
 import { Reveal } from "@/components/ui/Reveal";
 
-export function Contact() {
+export function Contact({
+  serviceOptions,
+}: {
+  serviceOptions: ServiceOption[];
+}) {
   return (
     <section
       id="contact"
@@ -79,7 +83,7 @@ export function Contact() {
           {/* Form */}
           <div className="lg:col-span-6 lg:col-start-7">
             <Reveal delay={140}>
-              <ContactForm />
+              <ContactForm serviceOptions={serviceOptions} />
             </Reveal>
           </div>
         </div>

@@ -1,7 +1,8 @@
+import Link from "next/link";
 import { mailtoHref, navItems, site, telHref } from "@/data/site";
-import { services } from "@/data/services";
 import { FacebookIcon, InstagramIcon } from "@/components/ui/SocialIcons";
 import { Wordmark } from "@/components/ui/Logo";
+import type { ServiceRow } from "@/lib/supabase/types";
 
 const socials = [
   {
@@ -16,7 +17,7 @@ const socials = [
   },
 ];
 
-export function Footer() {
+export function Footer({ services }: { services: ServiceRow[] }) {
   const year = new Date().getFullYear();
 
   return (
@@ -54,12 +55,12 @@ export function Footer() {
             <ul className="mt-5 space-y-3.5">
               {navItems.map((item) => (
                 <li key={item.href}>
-                  <a
+                  <Link
                     href={item.href}
                     className="text-[0.875rem] tracking-[-0.01em] text-white/65 transition-colors duration-300 hover:text-white"
                   >
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -69,14 +70,14 @@ export function Footer() {
           <div className="lg:col-span-3">
             <h2 className="type-eyebrow text-white/40">Services</h2>
             <ul className="mt-5 space-y-3.5">
-              {services.map((service) => (
+              {services.slice(0, 6).map((service) => (
                 <li key={service.id}>
-                  <a
-                    href="#services"
+                  <Link
+                    href="/repairs"
                     className="text-[0.875rem] tracking-[-0.01em] text-white/65 transition-colors duration-300 hover:text-white"
                   >
                     {service.title}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
