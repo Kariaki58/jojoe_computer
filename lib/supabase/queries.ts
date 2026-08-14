@@ -82,7 +82,12 @@ async function withFallback<T>(
       );
       return fallback;
     }
-    return result.data?.length ? result.data : fallback;
+    /*
+     * An empty result is a real answer, not a failure: once the database is
+     * connected, deleting every row must actually empty the section. Falling
+     * back here would resurrect the seed content and make deletion look broken.
+     */
+    return result.data ?? [];
   } catch (error) {
     console.warn(`[supabase] ${label} failed — using fallback`, error);
     return fallback;
@@ -168,8 +173,10 @@ export async function getProductBySlug(
       .maybeSingle<ProductRow>();
 
     if (error) throw new Error(error.message);
-    const row = data ?? fallbackProducts.find((item) => item.slug === slug);
-    return row ? normaliseProduct(row) : null;
+    // Connected and answered: "no row" means deleted or unpublished, so this
+    // is a genuine 404. Falling back to a seed item sharing the slug would
+    // make deleted content look undeletable.
+    return data ? normaliseProduct(data) : null;
   } catch (error) {
     console.warn("[supabase] getProductBySlug failed — using fallback", error);
     return fallbackProducts.find((row) => row.slug === slug) ?? null;
@@ -218,7 +225,10 @@ export async function getProjectBySlug(
       .maybeSingle<ProjectRow>();
 
     if (error) throw new Error(error.message);
-    const row = data ?? fallbackProjects.find((item) => item.slug === slug);
+    // Connected and answered: "no row" means deleted or unpublished, so this
+    // is a genuine 404. Falling back to a seed item sharing the slug would
+    // make deleted content look undeletable.
+    const row = data;
     return row ? normaliseProject(row) : null;
   } catch (error) {
     console.warn("[supabase] getProjectBySlug failed — using fallback", error);
@@ -287,7 +297,10 @@ export async function getCourseBySlug(slug: string): Promise<CourseRow | null> {
       .maybeSingle<CourseRow>();
 
     if (error) throw new Error(error.message);
-    const row = data ?? fallbackCourses.find((item) => item.slug === slug);
+    // Connected and answered: "no row" means deleted or unpublished, so this
+    // is a genuine 404. Falling back to a seed item sharing the slug would
+    // make deleted content look undeletable.
+    const row = data;
     return row ? normaliseCourse(row) : null;
   } catch (error) {
     console.warn("[supabase] getCourseBySlug failed — using fallback", error);

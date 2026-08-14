@@ -57,7 +57,7 @@ export function Hero() {
             <Reveal delay={170}>
               <p className="type-lead mt-7 max-w-xl text-white/60">
                 Professional computer services, repairs, setup, and technical
-                support for people and businesses in Port Harcourt.
+                support for people and businesses nationwide
               </p>
             </Reveal>
 
